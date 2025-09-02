@@ -67,9 +67,9 @@ if (process.env.NODE_ENV === 'development') {
 
 // ✅ CORS setup
 const allowedOrigins = [
-  "http://localhost:3000",   // CRA frontend
-  "http://localhost:5173",   // Vite frontend
-  "zidiowd.netlify.app" // Production
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "https://zidiowd.netlify.app"  // correct with https
 ];
 
 app.use(

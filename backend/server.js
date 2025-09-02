@@ -69,7 +69,7 @@ if (process.env.NODE_ENV === 'development') {
 const allowedOrigins = [
   "http://localhost:3000",   // CRA frontend
   "http://localhost:5173",   // Vite frontend
-  "https://your-frontend-domain.com" // Production
+  "zidiowd.netlify.app" // Production
 ];
 
 app.use(

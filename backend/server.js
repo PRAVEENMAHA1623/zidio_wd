@@ -65,8 +65,7 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// CORS
-const allowedOrigins = ["http://localhost:3000", "http://localhost:5173","http://localhost:3001"];
+// COR
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 // Body parsers

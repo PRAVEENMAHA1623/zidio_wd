@@ -28,7 +28,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 const UPLOAD_PATH = process.env.UPLOAD_PATH || './uploads';
-
+app.set('trust proxy', 1);
 // ---------- JWT_SECRET Check ----------
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET missing in .env');

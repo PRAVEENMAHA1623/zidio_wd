@@ -1,3 +1,4 @@
+// server.js
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -10,16 +11,14 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 
-// Load environment variables **before anything else**
+// Load env variables
 dotenv.config();
 
-// Import Routes
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import fileRoutes from './routes/files.js';
 import analyticsRoutes from './routes/analytics.js';
 
-// Middlewares
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 
@@ -30,98 +29,86 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const UPLOAD_PATH = process.env.UPLOAD_PATH || './uploads';
 
-// Verify JWT_SECRET
+// ---------- JWT_SECRET Check ----------
 if (!process.env.JWT_SECRET) {
-  console.error('❌ JWT_SECRET is missing in environment variables');
+  console.error('❌ JWT_SECRET missing in .env');
   process.exit(1);
-} else {
-  console.log('✅ JWT_SECRET loaded');
 }
 
-// Create uploads folder if not exist
-if (!fs.existsSync(UPLOAD_PATH)) {
-  fs.mkdirSync(UPLOAD_PATH, { recursive: true });
-  console.log(`📁 Created uploads folder at ${UPLOAD_PATH}`);
-}
+// ---------- Create Upload Folder ----------
+if (!fs.existsSync(UPLOAD_PATH)) fs.mkdirSync(UPLOAD_PATH, { recursive: true });
 
-// Security
+// ---------- Security ----------
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
 
-// Rate limiting
+// ---------- Rate Limiting ----------
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
-  message: 'Too many requests from this IP, please try again later.',
+  message: 'Too many requests, please try later.',
 });
 app.use('/api', limiter);
 
-// Compression & Logs
+// ---------- Logging & Compression ----------
 app.use(compression());
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
-}
+if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
 
-// ✅ CORS setup
+// ---------- CORS Setup ----------
 const allowedOrigins = [
-  "http://localhost:3000",
-  "http://localhost:5173",
-  "https://zidiowd.netlify.app"  // correct with https
+  'http://localhost:3000',     // CRA local
+  'http://localhost:5173',     // Vite local
+  'https://zidiowd.netlify.app' // Production frontend
 ];
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true); // allow requests like Postman/mobile
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      } else {
-        return callback(new Error("Not allowed by CORS"));
-      }
+      if (!origin) return callback(null, true); // allow Postman or mobile
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Not allowed by CORS'), false);
     },
-    credentials: true,
+    credentials: true
   })
 );
 
-// Body parsers
+// ---------- Body Parsers ----------
 app.use(express.json({ limit: process.env.MAX_FILE_SIZE || '10mb' }));
-app.use(
-  express.urlencoded({ extended: true, limit: process.env.MAX_FILE_SIZE || '10mb' })
-);
+app.use(express.urlencoded({ extended: true, limit: process.env.MAX_FILE_SIZE || '10mb' }));
 
-// Static files
+// ---------- Static Files ----------
 app.use('/uploads', express.static(path.resolve(__dirname, UPLOAD_PATH)));
 
-// MongoDB connection
+// ---------- MongoDB ----------
 mongoose
   .connect(process.env.MONGODB_URI)
-  .then(() => console.log('✅ MongoDB connected successfully'))
+  .then(() => console.log('✅ MongoDB connected'))
   .catch((err) => console.error('❌ MongoDB connection error:', err));
 
-// Health Check
+// ---------- Health Check ----------
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
-    message: 'Excel Analytics API is running',
-    timestamp: new Date().toISOString(),
+    message: 'API is running',
     environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Routes
-app.use('/api/auth', authRoutes);      
+// ---------- Routes ----------
+app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
-// Error handlers
+// ---------- Error Handling ----------
 app.use(notFound);
 app.use(errorHandler);
 
-// Start server
+// ---------- Start Server ----------
 app.listen(PORT, () => {
   console.log(`
 🚀 Server running in ${process.env.NODE_ENV || 'development'} mode

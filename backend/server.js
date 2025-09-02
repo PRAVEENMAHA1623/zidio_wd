@@ -65,8 +65,26 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// COR
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+// ✅ CORS setup
+const allowedOrigins = [
+  "http://localhost:3000",   // CRA frontend
+  "http://localhost:5173",   // Vite frontend
+  "https://your-frontend-domain.com" // Production
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true); // allow requests like Postman/mobile
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      } else {
+        return callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
+  })
+);
 
 // Body parsers
 app.use(express.json({ limit: process.env.MAX_FILE_SIZE || '10mb' }));

@@ -5,7 +5,7 @@ import User from "../models/User.js";
 
 const router = express.Router();
 
-// Generate JWT Token
+// ✅ Generate JWT Token
 const generateToken = (id) => {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET is missing in environment variables");
@@ -16,54 +16,66 @@ const generateToken = (id) => {
 };
 
 // ✅ Register Route
+// backend/routes/auth.js
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    console.log("Register request body:", req.body);
-
-    // 1️⃣ Validate fields
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "Please fill all fields" });
     }
 
-    // 2️⃣ Check if user already exists
     const userExists = await User.findOne({ email });
     if (userExists) {
       return res.status(400).json({ success: false, message: "User already exists" });
     }
 
-    // 3️⃣ Create new user (password hashing handled in model pre-save)
     const user = await User.create({ name, email, password });
-    console.log("User successfully created:", user);
 
-    // 4️⃣ Send response with JWT
     res.status(201).json({
       success: true,
       user: {
         _id: user._id,
         name: user.name,
-        email: user.email,
+        email: user.email
       },
       token: generateToken(user._id),
     });
   } catch (error) {
     console.error("❌ Register error:", error);
-
-    // Handle Mongoose validation errors
-    if (error.name === "ValidationError") {
-      const messages = Object.values(error.errors).map((val) => val.message);
-      return res.status(400).json({ success: false, message: messages.join(", ") });
-    }
-
-    // Handle duplicate key error (unique email)
-    if (error.code === 11000) {
-      return res.status(400).json({ success: false, message: "Email already exists" });
-    }
-
-    // Generic server error
     res.status(500).json({ success: false, message: "Server error" });
   }
 });
 
+
+// ✅ Login Route
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Explicitly include password
+  const user = await User.findOne({ email }).select("+password");
+
+if (user && (await user.comparePassword(password))) {
+  res.json({
+    success: true,
+    user: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+    },
+    token: generateToken(user._id),
+  });
+} else {
+  res.status(401).json({
+    success: false,
+    message: "Invalid email or password",
+  });
+}
+
+  } catch (error) {
+    console.error("❌ Login error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 export default router;
